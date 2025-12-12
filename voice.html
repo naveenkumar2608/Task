@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>VoiceSearch Pro — Modern White UI</title>
+  <style>
+    :root{
+      --bg:#f9f9fb;
+      --card:#ffffff;
+      --border:#e6e6e9;
+      --text:#1a1a1d;
+      --muted:#6f6f73;
+      --accent:#0066ff;
+      --shadow:rgba(0,0,0,0.06);
+      font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);padding:24px;}
+
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+    .brand{display:flex;align-items:center;gap:12px;}
+    .logo{width:48px;height:48px;border-radius:12px;background:#e8f0ff;display:grid;place-items:center;}
+    .title{font-size:20px;font-weight:700;}
+    .subtitle{font-size:13px;color:var(--muted);}
+
+    .card{background:var(--card);border:1px solid var(--border);padding:20px;border-radius:16px;box-shadow:0 4px 12px var(--shadow);}
+
+    .search-row{display:flex;gap:16px;align-items:center;}
+    .search-input{flex:1;padding:14px 16px;border-radius:12px;border:1px solid var(--border);font-size:15px;background:white;}
+    .btn{padding:12px 18px;background:var(--accent);border:none;border-radius:10px;color:white;font-weight:600;cursor:pointer;}
+
+    .mic{width:52px;height:52px;border-radius:14px;border:1px solid var(--border);display:grid;place-items:center;cursor:pointer;background:white;transition:0.15s box-shadow,0.15s transform;}
+    .mic.active{transform:scale(1.05);box-shadow:0 0 12px rgba(0,102,255,0.25)}
+
+    .status{margin-top:10px;color:var(--muted);font-size:14px;}
+    .transcript{margin-top:14px;color:var(--accent);font-weight:600;font-size:15px;}
+
+    .results{margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;}
+    .result{background:white;border:1px solid var(--border);padding:16px;border-radius:14px;box-shadow:0 3px 10px var(--shadow);}    
+    .r-title{font-size:16px;margin-bottom:6px;font-weight:600;}
+    .r-snippet{color:var(--muted);font-size:14px;}
+    .link{margin-top:10px;display:inline-block;color:var(--accent);font-size:14px;font-weight:600;text-decoration:none;}
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z" stroke="#0066ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <div class="title">VoiceSearch Pro</div>
+        <div class="subtitle">Speak → Search → Results instantly</div>
+      </div>
+    </div>
+    <div class="subtitle">Allow mic access</div>
+  </header>
+
+  <main class="card" id="app">
+    <div class="search-row">
+      <input id="query" class="search-input" placeholder="Try: weather in Chennai" />
+      <div id="mic" class="mic">
+        <svg width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z" stroke="#0066ff" stroke-width="1.6"/></svg>
+      </div>
+      <button id="searchBtn" class="btn">Search</button>
+    </div>
+
+    <div id="status" class="status">Status: idle</div>
+    <div id="transcript" class="transcript"></div>
+
+    <div id="results" class="results"></div>
+  </main>
+
+  <script>
+
+    const GOOGLE_API_KEY = '';
+    const GOOGLE_CX = '';
+
+    const micBtn = document.getElementById('mic');
+    const statusEl = document.getElementById('status');
+    const transcriptEl = document.getElementById('transcript');
+    const resultsEl = document.getElementById('results');
+    const queryInput = document.getElementById('query');
+    const searchBtn = document.getElementById('searchBtn');
+
+    let recognition;
+    let listening = false;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+    function setStatus(t){ statusEl.textContent='Status: '+t }
+
+    if(SpeechRecognition){
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = true;
+      recognition.continuous = true;
+
+      recognition.onstart = ()=>{listening=true; micBtn.classList.add('active'); setStatus('listening...')}
+      recognition.onend = ()=>{listening=false; micBtn.classList.remove('active'); setStatus('idle')}
+      recognition.onerror = e=>{if(e.error==='not-allowed') setStatus('mic blocked')}
+
+      recognition.onresult = ev=>{
+        let interim=''; let finalT='';
+        for(let i=ev.resultIndex;i<ev.results.length;++i){ const r=ev.results[i]; if(r.isFinal) finalT+=r[0].transcript; else interim+=r[0].transcript }
+        const display=(finalT+' '+interim).trim(); transcriptEl.textContent=display; queryInput.value=display;
+        if(finalT.trim().length>0) triggerSearch(finalT.trim());
+      }
+
+      setTimeout(()=>{ try{recognition.start()}catch(e){} },500);
+    }
+
+    micBtn.onclick = ()=>{ if(!recognition) return; if(listening) recognition.stop(); else recognition.start(); }
+
+    searchBtn.onclick = ()=>{ const q=queryInput.value.trim(); if(q) triggerSearch(q); }
+
+    async function triggerSearch(q){
+      setStatus('searching...'); resultsEl.innerHTML='';
+
+      try{
+        const r = await fetch('https://api.duckduckgo.com/?q='+encodeURIComponent(q)+'&format=json&no_redirect=1');
+        if(r.ok){ const d=await r.json(); if(d.AbstractText){ addCard(d.Heading,d.AbstractText,d.AbstractURL); setStatus('done'); return; }}
+      }catch(e){ console.error(e); }
+
+      addCard('Open Google','No instant answer — view full results','https://google.com/search?q='+encodeURIComponent(q)); setStatus('done');
+    }
+
+    function addCard(title,snippet,link){ const el=document.createElement('div'); el.className='result'; el.innerHTML=`<div class="r-title">${title}</div><div class="r-snippet">${snippet}</div><a class="link" href="${link}" target="_blank">Open</a>`; resultsEl.appendChild(el); }
+
+  </script>
+</body>
+</html>

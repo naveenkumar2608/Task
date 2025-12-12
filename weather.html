@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Weather Dashboard</title>
+
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            background: linear-gradient(135deg, black, #6ae3ff);
+            font-family: "Poppins", sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 50px;
+            color: white;
+        }
+
+        .container {
+            width: 360px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            animation: fadeIn 0.7s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .container h2 {
+            margin-bottom: 10px;
+            font-size: 26px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            border-radius: 10px;
+            border: none;
+            font-size: 16px;
+            outline: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        button {
+            margin-top: 20px;
+            width: 100%;
+            padding: 12px;
+            font-size: 17px;
+            background: #ffffff;
+            color: #4b79ff;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            background: #e8e8e8;
+        }
+
+        .card {
+            margin-top: 25px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+            opacity: 0;
+            animation: fadeIn 0.6s ease forwards;
+        }
+
+        .card h3 {
+            font-size: 22px;
+            margin-bottom: 15px;
+        }
+
+        .card p {
+            font-size: 16px;
+            margin: 6px 0;
+        }
+
+        .error {
+            color: yellow;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Weather Dashboard</h2>
+
+    <input id="cityInput" type="text" placeholder="Enter city name">
+    <button onclick="getWeather()">Get Weather</button>
+
+    <p id="error" class="error"></p>
+
+    <div id="weatherCard" class="card" style="display:none;">
+        <h3 id="cityName"></h3>
+        <p id="temp"></p>
+        <p id="wind"></p>
+        <p id="time"></p>
+    </div>
+</div>
+
+<script>
+    async function getCoordinates(city) {
+        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${city}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (!data.results || data.results.length === 0) {
+            return null;
+        }
+
+        return {
+            lat: data.results[0].latitude,
+            lon: data.results[0].longitude,
+            name: data.results[0].name,
+            country: data.results[0].country
+        };
+    }
+
+    async function getWeather() {
+        const city = document.getElementById("cityInput").value.trim();
+        const error = document.getElementById("error");
+        const weatherCard = document.getElementById("weatherCard");
+
+        error.textContent = "";
+        weatherCard.style.display = "none";
+
+        if (!city) {
+            error.textContent = "Please enter a city name.";
+            return;
+        }
+
+        const coords = await getCoordinates(city);
+
+        if (!coords) {
+            error.textContent = "City not found.";
+            return;
+        }
+
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current_weather=true`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        document.getElementById("cityName").textContent = `${coords.name}, ${coords.country}`;
+        document.getElementById("temp").textContent = "🌡 Temperature: " + data.current_weather.temperature + "°C";
+        document.getElementById("wind").textContent = "💨 Wind Speed: " + data.current_weather.windspeed + " km/h";
+        document.getElementById("time").textContent = "⏰ Time: " + data.current_weather.time;
+
+        weatherCard.style.display = "block";
+    }
+</script>
+
+</body>
+</html>

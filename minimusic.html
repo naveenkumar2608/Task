@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Modern Music Player</title>
+
+    <style>
+        body {
+            background: linear-gradient(135deg, black, #8f94fb);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: "Poppins", sans-serif;
+            margin: 0;
+        }
+
+        .player {
+            width: 330px;
+            padding: 25px;
+            border-radius: 22px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(15px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            color: white;
+            animation: fadeIn 0.8s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .cover {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 5px solid rgba(255,255,255,0.4);
+            animation: rotate 6s linear infinite paused;
+        }
+
+        .cover img {
+            width: 100%;
+            height: 100%;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        h3 {
+            margin-bottom: 10px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .seek-bar {
+            width: 100%;
+            margin-top: 15px;
+            height: 5px;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        .time {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+
+        .buttons {
+            margin-top: 20px;
+        }
+
+        .buttons button {
+            margin: 10px;
+            padding: 12px 25px;
+            border: none;
+            font-size: 15px;
+            cursor: pointer;
+            border-radius: 25px;
+            transition: 0.3s;
+            background: linear-gradient(135deg, #ffffff, #dcdcdc);
+            color: #333;
+            font-weight: 600;
+        }
+
+        .buttons button:hover {
+            transform: scale(1.08);
+            background: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="player">
+    <div class="cover" id="cover">
+        <img src="./img1.jpg" alt="Album Cover">
+    </div>
+
+    <h3>Theme</h3>
+
+    <audio id="audio" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio>
+
+    <input type="range" id="seek" class="seek-bar" value="0">
+
+    <div class="time">
+        <span id="current">0:00</span>
+        <span id="duration">0:00</span>
+    </div>
+
+    <div class="buttons">
+        <button onclick="playMusic()">▶ Play</button>
+        <button onclick="pauseMusic()">⏸ Pause</button>
+    </div>
+</div>
+
+<script>
+    const audio = document.getElementById("audio");
+    const seek = document.getElementById("seek");
+    const cover = document.getElementById("cover");
+
+    audio.onloadedmetadata = () => {
+        seek.max = audio.duration;
+        document.getElementById("duration").textContent = formatTime(audio.duration);
+    };
+
+    audio.ontimeupdate = () => {
+        seek.value = audio.currentTime;
+        document.getElementById("current").textContent = formatTime(audio.currentTime);
+    };
+
+    seek.oninput = () => {
+        audio.currentTime = seek.value;
+    };
+
+    function playMusic() {
+        audio.play();
+        cover.style.animationPlayState = "running";
+    }
+
+    function pauseMusic() {
+        audio.pause();
+        cover.style.animationPlayState = "paused";
+    }
+
+    function formatTime(sec) {
+        let minutes = Math.floor(sec / 60);
+        let seconds = Math.floor(sec % 60);
+        return minutes + ":" + (seconds < 10 ? "0" + seconds : seconds);
+    }
+</script>
+
+</body>
+</html>

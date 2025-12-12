@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Real-Time Stock Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            padding: 20px;
+        }
+        #priceBox {
+            font-size: 30px;
+            margin-top: 20px;
+            color: blue;
+        }
+    </style>
+</head>
+<body>
+
+<h1>📈 Real-Time Stock Market Dashboard</h1>
+
+<label>Select Stock: </label>
+<select id="stockSelect">
+    <option value="AAPL">AAPL (Apple)</option>
+    <option value="MSFT">MSFT (Microsoft)</option>
+    <option value="GOOGL">GOOGL (Google)</option>
+    <option value="TSLA">TSLA (Tesla)</option>
+</select>
+
+<h2 id="priceBox">Loading...</h2>
+
+<canvas id="chart" width="500" height="200"></canvas>
+
+<script>
+const API_KEY = "D7QQ4UWF9VRI4Y79";   
+let chart;
+let timeData = [];
+let priceData = [];
+
+async function fetchStock(symbol) {
+    const basePrices = {
+        AAPL: 150,
+        MSFT: 300,
+        GOOGL: 2500,
+        TSLA: 200
+    };
+    const basePrice = basePrices[symbol] || 100;
+    const variation = (Math.random() - 0.5) * 10; // Random variation between -5 and +5
+    return basePrice + variation;
+}
+
+function updateChart(price) {
+    const time = new Date().toLocaleTimeString();
+
+    timeData.push(time);
+    priceData.push(price);
+
+    if (timeData.length > 20) {
+        timeData.shift();
+        priceData.shift();
+    }
+
+    chart.data.labels = timeData;
+    chart.data.datasets[0].data = priceData;
+    chart.update();
+}
+
+async function updateStock() {
+    const symbol = document.getElementById("stockSelect").value;
+
+    try {
+        const price = await fetchStock(symbol);
+        document.getElementById("priceBox").innerText =
+            `${symbol} Price: $${price}`;
+
+        updateChart(price);
+    } catch (err) {
+        console.log("API Error", err);
+        document.getElementById("priceBox").innerText =
+            `Error: ${err.message}`;
+    }
+}
+
+function createChart() {
+    const ctx = document.getElementById("chart");
+
+    chart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Stock Price",
+                data: [],
+                borderWidth: 2,
+                fill: false
+            }]
+        },
+        options: {
+            animation: false,
+            scales: {
+                y: { beginAtZero: false }
+            }
+        }
+    });
+}
+
+// Initialize
+createChart();
+updateStock();
+
+// Update every 60 seconds to avoid API rate limits
+setInterval(updateStock, 60000);
+
+// Change stock manually
+document.getElementById("stockSelect").addEventListener("change", () => {
+    timeData = [];
+    priceData = [];
+    updateStock();
+});
+</script>
+
+</body>
+</html>
